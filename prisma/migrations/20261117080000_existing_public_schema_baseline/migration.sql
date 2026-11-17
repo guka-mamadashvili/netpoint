@@ -1,0 +1,2 @@
+-- Baseline for the pre-existing public schema in the deployed database.
+-- NETPOINT's Prisma CMS tables are introduced by the next migration.

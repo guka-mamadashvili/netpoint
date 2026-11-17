@@ -1,0 +1,315 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Role {
+  ADMIN
+  EDITOR
+
+  @@map("np_role")
+}
+
+enum PublicationStatus {
+  DRAFT
+  PUBLISHED
+
+  @@map("np_publication_status")
+}
+
+enum InquiryStatus {
+  NEW
+  IN_PROGRESS
+  RESPONDED
+  CLOSED
+
+  @@map("np_inquiry_status")
+}
+
+model User {
+  id            String        @id @default(cuid())
+  name          String
+  email         String        @unique
+  emailVerified Boolean       @default(false)
+  image         String?
+  role          Role          @default(EDITOR)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  sessions      Session[]
+  accounts      Account[]
+  notes         ContactNote[]
+  auditLogs     AuditLog[]
+  mediaAssets   MediaAsset[]
+
+  @@map("np_users")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("np_sessions")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([providerId, accountId])
+  @@index([userId])
+  @@map("np_accounts")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("np_verifications")
+}
+
+model ProjectCategory {
+  id        String    @id @default(cuid())
+  name      String
+  nameKa    String?
+  slug      String    @unique
+  sortOrder Int       @default(0)
+  projects  Project[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@map("np_project_categories")
+}
+
+model Project {
+  id            String            @id @default(cuid())
+  title         String
+  titleKa       String?
+  slug          String            @unique
+  clientName    String?
+  location      String?
+  completedAt   DateTime?
+  summary       String
+  summaryKa     String?
+  challenge     String?
+  challengeKa   String?
+  solution      String?
+  solutionKa    String?
+  scope         String?
+  scopeKa       String?
+  results       String?
+  resultsKa     String?
+  technologies  String[]          @default([])
+  coverImage    String?
+  coverImageAlt String?
+  featured      Boolean           @default(false)
+  status        PublicationStatus @default(DRAFT)
+  displayOrder  Int               @default(0)
+  categoryId    String
+  category      ProjectCategory   @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  images        ProjectImage[]
+  services      Service[]         @relation("np_project_services")
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+  publishedAt   DateTime?
+
+  @@index([status, displayOrder])
+  @@index([featured, status])
+  @@index([categoryId])
+  @@map("np_projects")
+}
+
+model ProjectImage {
+  id        String   @id @default(cuid())
+  url       String
+  alt       String
+  sortOrder Int      @default(0)
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@index([projectId, sortOrder])
+  @@map("np_project_images")
+}
+
+model Service {
+  id           String              @id @default(cuid())
+  title        String
+  titleKa      String?
+  slug         String              @unique
+  excerpt      String
+  excerptKa    String?
+  body         String              @db.Text
+  bodyKa       String?             @db.Text
+  icon         String              @default("network")
+  heroImage    String?
+  imageAlt     String?
+  featured     Boolean             @default(false)
+  status       PublicationStatus   @default(DRAFT)
+  displayOrder Int                 @default(0)
+  capabilities ServiceCapability[]
+  projects     Project[]           @relation("np_project_services")
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+  publishedAt  DateTime?
+
+  @@index([status, displayOrder])
+  @@index([featured, status])
+  @@map("np_services")
+}
+
+model ServiceCapability {
+  id            String   @id @default(cuid())
+  title         String
+  titleKa       String?
+  description   String?
+  descriptionKa String?
+  sortOrder     Int      @default(0)
+  serviceId     String
+  service       Service  @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  createdAt     DateTime @default(now())
+
+  @@index([serviceId, sortOrder])
+  @@map("np_service_capabilities")
+}
+
+model Partner {
+  id            String            @id @default(cuid())
+  name          String
+  slug          String            @unique
+  description   String?
+  descriptionKa String?
+  websiteUrl    String?
+  logoUrl       String?
+  category      String?
+  displayOrder  Int               @default(0)
+  status        PublicationStatus @default(DRAFT)
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  @@index([status, displayOrder])
+  @@map("np_partners")
+}
+
+model TeamMember {
+  id           String            @id @default(cuid())
+  name         String
+  jobTitle     String
+  jobTitleKa   String?
+  biography    String?
+  biographyKa  String?
+  portraitUrl  String?
+  linkedinUrl  String?
+  email        String?
+  displayOrder Int               @default(0)
+  status       PublicationStatus @default(DRAFT)
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+
+  @@index([status, displayOrder])
+  @@map("np_team_members")
+}
+
+model ContactSubmission {
+  id              String        @id @default(cuid())
+  fullName        String
+  companyName     String?
+  email           String
+  phone           String?
+  serviceInterest String?
+  description     String        @db.Text
+  privacyConsent  Boolean
+  locale          String        @default("en")
+  status          InquiryStatus @default(NEW)
+  ipHash          String?
+  notes           ContactNote[]
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@index([status, createdAt])
+  @@index([email])
+  @@index([ipHash, createdAt])
+  @@map("np_contact_submissions")
+}
+
+model ContactNote {
+  id           String            @id @default(cuid())
+  body         String            @db.Text
+  submissionId String
+  submission   ContactSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  authorId     String?
+  author       User?             @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  createdAt    DateTime          @default(now())
+
+  @@index([submissionId, createdAt])
+  @@map("np_contact_notes")
+}
+
+model MediaAsset {
+  id          String   @id @default(cuid())
+  url         String   @unique
+  pathname    String   @unique
+  filename    String
+  contentType String
+  size        Int
+  alt         String?
+  createdById String?
+  createdBy   User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt])
+  @@map("np_media_assets")
+}
+
+model SiteSetting {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  value     Json
+  updatedAt DateTime @updatedAt
+
+  @@map("np_site_settings")
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  action    String
+  entity    String
+  entityId  String?
+  metadata  Json?
+  actorId   String?
+  actor     User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  createdAt DateTime @default(now())
+
+  @@index([entity, entityId, createdAt])
+  @@index([actorId, createdAt])
+  @@map("np_audit_logs")
+}
