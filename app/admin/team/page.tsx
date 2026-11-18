@@ -12,7 +12,7 @@ export default async function AdminTeamPage({ searchParams }: { searchParams: Pr
   const session = await requireStaff();
   const [{ error, saved, deleted }, members] = await Promise.all([searchParams, db.teamMember.findMany({ orderBy: [{ displayOrder: "asc" }, { name: "asc" }] })]);
   return <AdminShell name={session.user.name} role={session.user.role} pathname="/admin/team">
-    <div className="admin-page-heading"><div><span className="admin-kicker">CONTENT / PEOPLE</span><h1>Team</h1><p>Manage approved public profiles for NETPOINT team members.</p></div><a className="admin-view-site" href="/en/team" target="_blank">View public page <span>↗</span></a></div>
+    <div className="admin-page-heading"><div><span className="admin-kicker">CONTENT / PEOPLE</span><h1>Team</h1><p>Manage approved public profiles for NETPOINT team members.</p></div></div>
     <AdminFeedback error={error} saved={saved} deleted={deleted} />
     <section className="admin-panel admin-editor-panel"><div className="admin-panel-heading"><div><span className="admin-kicker">NEW RECORD</span><h2><Plus size={17} /> Add a team member</h2></div></div><TeamForm /></section>
     <div className="admin-section-label"><span>TEAM RECORDS</span><span>{members.length.toString().padStart(2, "0")} RECORDS</span></div>

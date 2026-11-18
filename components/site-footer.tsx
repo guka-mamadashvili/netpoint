@@ -16,8 +16,8 @@ export function SiteFooter({ locale, contactEmail, linkedinUrl, instagramUrl, no
           <span className="eyebrow">Navigation</span>
           <div className="footer-link-grid">
             <Link href={`/${locale}/services`}>{t.nav.services}</Link><Link href={`/${locale}/projects`}>{t.nav.projects}</Link>
-            <Link href={`/${locale}/partners`}>{t.nav.partners}</Link><Link href={`/${locale}/team`}>{t.nav.team}</Link>
-            <Link href={`/${locale}/about`}>{t.nav.about}</Link><Link href={`/${locale}/contact`}>{t.nav.contact}</Link>
+            <Link href={`/${locale}/partners`}>{t.nav.partners}</Link><Link href={`/${locale}/about`}>{t.nav.about}</Link>
+            <Link href={`/${locale}/contact`}>{t.nav.contact}</Link>
           </div>
         </div>
         <div className="footer-contact">

@@ -26,6 +26,7 @@ export function SiteHeader({ locale }: { locale: Locale }) {
         </Link>
         <nav className={`main-nav ${open ? "is-open" : ""}`} aria-label="Main navigation">
           {links.map(([key, href]) => <Link key={key} href={href} onClick={() => setOpen(false)}>{t.nav[key]}</Link>)}
+          <Link className="mobile-nav-contact" href={`/${locale}/contact`} onClick={() => setOpen(false)}>{t.nav.contact}</Link>
         </nav>
         <div className="header-actions">
           <Link className="language-toggle" href={switchPath} hrefLang={otherLocale} aria-label={locale === "en" ? "ქართული ვერსია" : "English version"}>{otherLocale.toUpperCase()}</Link>

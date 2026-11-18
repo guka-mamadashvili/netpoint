@@ -25,7 +25,7 @@ function slugify(text: string) {
 }
 
 function revalidateContent() {
-  for (const path of ["/en", "/ka", "/en/services", "/ka/services", "/en/projects", "/ka/projects", "/en/partners", "/ka/partners", "/en/team", "/ka/team", "/sitemap.xml"]) revalidatePath(path);
+  for (const path of ["/en", "/ka", "/en/services", "/ka/services", "/en/projects", "/ka/projects", "/en/partners", "/ka/partners", "/sitemap.xml"]) revalidatePath(path);
 }
 
 async function audit(actorId: string, action: string, entity: string, entityId?: string, metadata?: Record<string, string | boolean | number>) {

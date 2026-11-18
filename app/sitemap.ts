@@ -4,7 +4,7 @@ import { locales } from "@/lib/i18n";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/$/, "");
-  const fixed = ["", "/services", "/projects", "/partners", "/team", "/about", "/contact", "/privacy"];
+  const fixed = ["", "/services", "/projects", "/partners", "/about", "/contact", "/privacy"];
   const paths = fixed.flatMap((path) => locales.map((locale) => ({ url: `${base}/${locale}${path}`, alternates: { languages: { en: `${base}/en${path}`, ka: `${base}/ka${path}` } } })));
   const [services, projects] = await Promise.all([getServices(), getProjects()]);
   const dynamic = [
