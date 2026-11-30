@@ -1,9 +1,18 @@
 import { PrismaClient } from "@prisma/client";
 import { serviceSeed } from "../lib/services";
+import { defaultPartnerCategories } from "./partner-category-seed";
 
 const db = new PrismaClient();
 
 async function main() {
+  for (const [displayOrder, category] of defaultPartnerCategories.entries()) {
+    await db.partnerCategory.upsert({
+      where: { slug: category.slug },
+      create: { ...category, displayOrder },
+      update: {},
+    });
+  }
+
   for (const service of serviceSeed) {
     await db.service.upsert({
       where: { slug: service.slug },
@@ -49,7 +58,7 @@ async function main() {
     await db.siteSetting.upsert({ where: { key }, create: { key, value }, update: {} });
   }
 
-  console.info("Seeded brief-defined services and site defaults. No project, partner, or staff records were fabricated.");
+  console.info("Seeded default partner categories, brief-defined services, and site defaults. No project, partner, or staff records were fabricated.");
 }
 
 main().catch((error: unknown) => {

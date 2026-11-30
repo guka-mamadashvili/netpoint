@@ -72,6 +72,50 @@ export async function getPartners() {
   catch { return []; }
 }
 
+export async function getPartnerDirectory() {
+  try {
+    const [partners, categories] = await Promise.all([
+      db.partner.findMany({
+        where: { status: "PUBLISHED" },
+        select: {
+          id: true,
+          name: true,
+          description: true,
+          descriptionKa: true,
+          websiteUrl: true,
+          logoUrl: true,
+          category: true,
+          categoryAssignments: {
+            where: { category: { isActive: true } },
+            select: {
+              category: { select: { id: true, slug: true, nameEn: true, nameKa: true, nameRu: true } },
+            },
+          },
+        },
+        orderBy: [{ displayOrder: "asc" }, { name: "asc" }],
+      }),
+      db.partnerCategory.findMany({
+        where: { isActive: true, assignments: { some: { partner: { status: "PUBLISHED" } } } },
+        select: { id: true, slug: true, nameEn: true, nameKa: true, nameRu: true },
+        orderBy: [{ displayOrder: "asc" }, { nameEn: "asc" }],
+      }),
+    ]);
+
+    return { partners, categories };
+  } catch {
+    try {
+      const partners = await db.partner.findMany({
+        where: { status: "PUBLISHED" },
+        select: { id: true, name: true, description: true, descriptionKa: true, websiteUrl: true, logoUrl: true, category: true },
+        orderBy: [{ displayOrder: "asc" }, { name: "asc" }],
+      });
+      return { partners: partners.map((partner) => ({ ...partner, categoryAssignments: [] })), categories: [] };
+    } catch {
+      return { partners: [], categories: [] };
+    }
+  }
+}
+
 export async function getTeam() {
   try { return await db.teamMember.findMany({ where: { status: "PUBLISHED" }, orderBy: [{ displayOrder: "asc" }, { name: "asc" }] }); }
   catch { return []; }

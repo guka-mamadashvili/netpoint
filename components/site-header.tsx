@@ -15,8 +15,8 @@ export function SiteHeader({ locale }: { locale: Locale }) {
     ["home", `/${locale}`], ["services", `/${locale}/services`], ["projects", `/${locale}/projects`],
     ["partners", `/${locale}/partners`], ["about", `/${locale}/about`],
   ] as const;
-  const otherLocale = locale === "en" ? "ka" : "en";
-  const switchPath = pathname.replace(/^\/(en|ka)(?=\/|$)/, `/${otherLocale}`);
+  const otherLocale = { en: "ka", ka: "ru", ru: "en" }[locale];
+  const switchPath = pathname.replace(/^\/(en|ka|ru)(?=\/|$)/, `/${otherLocale}`);
 
   return (
     <header className="site-header">
@@ -29,7 +29,7 @@ export function SiteHeader({ locale }: { locale: Locale }) {
           <Link className="mobile-nav-contact" href={`/${locale}/contact`} onClick={() => setOpen(false)}>{t.nav.contact}</Link>
         </nav>
         <div className="header-actions">
-          <Link className="language-toggle" href={switchPath} hrefLang={otherLocale} aria-label={locale === "en" ? "ქართული ვერსია" : "English version"}>{otherLocale.toUpperCase()}</Link>
+          <Link className="language-toggle" href={switchPath} hrefLang={otherLocale} aria-label={locale === "en" ? "ქართული ვერსია" : locale === "ka" ? "Русская версия" : "English version"}>{otherLocale.toUpperCase()}</Link>
           <Link className="header-contact" href={`/${locale}/contact`}>{t.nav.contact}<ArrowUpRight size={14} /></Link>
           <button className="menu-toggle" aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? <X /> : <Menu />}</button>
         </div>

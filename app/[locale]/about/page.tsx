@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowUpRight, Check } from "lucide-react";
 import { notFound } from "next/navigation";
-import { getTeam } from "@/lib/services";
 import { isLocale, messages } from "@/lib/i18n";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
@@ -14,7 +13,6 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const t = messages(locale);
-  const team = await getTeam();
   const principles = locale === "ka"
     ? [["01", "გააზრებული პროექტირება", "სისტემების დაგეგმვა ობიექტის პირობებისა და ოპერაციული მოთხოვნების მიხედვით."], ["02", "შეთანხმებული საინჟინრო მიდგომა", "ქსელი, უსაფრთხოება და დაბალდენიანი სისტემები ერთიან საინჟინრო ხედვაში."], ["03", "მკაფიო ჩაბარება", "დოკუმენტაცია და სისტემის ჩაბარება, რომელიც გამჭვირვალე ოპერირებას უწყობს ხელს."]]
     : [["01", "Considered design", "Systems planned around site conditions and operational requirements."], ["02", "Coordinated engineering", "Networks, security and low-voltage systems brought together through one engineering view."], ["03", "Clear handover", "Documentation and system handover that support confident ongoing operation."]];

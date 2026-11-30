@@ -1,8 +1,10 @@
 import { savePartner, saveProject, saveService, saveTeamMember } from "@/app/admin/actions";
-import type { Partner, Project, ProjectCategory, ProjectImage, Service, TeamMember } from "@prisma/client";
+import type { Partner, PartnerCategory, Project, ProjectCategory, ProjectImage, Service, TeamMember } from "@prisma/client";
 import { AdminSlugField } from "@/components/admin-slug-field";
+import { PartnerCategoryMultiSelect } from "@/components/partner-category-multi-select";
 import { R2ImageField, R2ImageGalleryField } from "@/components/r2-image-field";
 import { isR2Configured } from "@/lib/r2-storage";
+import { messages, type Locale } from "@/lib/i18n";
 
 function StatusField({ value = "DRAFT" }: { value?: string }) {
   return <label>Publication status<select name="status" defaultValue={value}><option value="DRAFT">Draft</option><option value="PUBLISHED">Published</option></select></label>;
@@ -63,15 +65,18 @@ export function ProjectForm({ project, categories, services }: { project?: Edita
   </form>;
 }
 
-export function PartnerForm({ partner }: { partner?: Partner | null }) {
+export function PartnerForm({ partner, categories, selectedCategoryIds = [], locale = "en" }: { partner?: Partner | null; categories: PartnerCategory[]; selectedCategoryIds?: string[]; locale?: Locale }) {
   const r2Configured = isR2Configured();
+  const t = messages(locale).admin;
   return <form action={savePartner} className="admin-form">
     <input type="hidden" name="id" value={partner?.id || ""} />
+    <input type="hidden" name="lang" value={locale} />
     <div className="admin-form-grid">
       <Field label="Partner name" name="name" value={partner?.name} required /><AdminSlugField initialSlug={partner?.slug} titleField="name" label="Slug (optional)" />
       <TextField label="Description (English)" name="description" value={partner?.description} rows={3} /><TextField label="Description (Georgian)" name="descriptionKa" value={partner?.descriptionKa} rows={3} />
       <Field label="Website URL" name="websiteUrl" type="url" value={partner?.websiteUrl} /><R2ImageField label="Partner logo" name="logoUrl" value={partner?.logoUrl} configured={r2Configured} />
-      <Field label="Category" name="category" value={partner?.category} /><Field label="Display order" name="displayOrder" type="number" value={partner?.displayOrder ?? 0} />
+      <PartnerCategoryMultiSelect categories={categories} selectedIds={selectedCategoryIds} locale={locale} label={t.selectCategories} searchLabel={t.searchCategories} inactiveLabel={t.inactive} removeLabel={t.removeCategory} emptyLabel={t.noCategories} />
+      <Field label={t.legacyCategory} name="category" value={partner?.category} /><Field label={t.displayOrder} name="displayOrder" type="number" value={partner?.displayOrder ?? 0} />
       <StatusField value={partner?.status} />
     </div>
     <div className="admin-form-actions"><button className="admin-save-button">{partner ? "Save partner" : "Add partner"}</button></div>
@@ -94,6 +99,6 @@ export function TeamForm({ member }: { member?: TeamMember | null }) {
   </form>;
 }
 
-export function DeleteForm({ id, action, label }: { id: string; action: (form: FormData) => void | Promise<void>; label: string }) {
-  return <form action={action}><input type="hidden" name="id" value={id} /><button className="admin-delete-button" type="submit">{label}</button></form>;
+export function DeleteForm({ id, action, label, locale }: { id: string; action: (form: FormData) => void | Promise<void>; label: string; locale?: Locale }) {
+  return <form action={action}><input type="hidden" name="id" value={id} />{locale && <input type="hidden" name="lang" value={locale} />}<button className="admin-delete-button" type="submit">{label}</button></form>;
 }

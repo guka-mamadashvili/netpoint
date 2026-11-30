@@ -1,9 +1,12 @@
-export function AdminFeedback({ error, saved, deleted }: { error?: string; saved?: string; deleted?: string }) {
+import { messages, type Locale } from "@/lib/i18n";
+
+export function AdminFeedback({ error, saved, deleted, locale = "en", deletedLabel }: { error?: string; saved?: string; deleted?: string; locale?: Locale; deletedLabel?: string }) {
+  const feedback = messages(locale).admin.feedback;
   if (error) {
-    const message = error === "invalid" ? "Please review the required fields and values." : error === "save" ? "The change could not be saved. Check the slug and try again." : error === "delete" ? "This record could not be deleted." : error === "date" ? "Enter a valid completion date." : error === "image" ? "Upload a valid HTTPS image." : error === "gallery" ? "Check the gallery images and add alt text to each one." : "Something went wrong. Please try again.";
+    const message = feedback[error as keyof typeof feedback] || feedback.other;
     return <p className="admin-feedback error" role="alert">{message}</p>;
   }
-  if (saved) return <p className="admin-feedback success" role="status">Changes saved.</p>;
-  if (deleted) return <p className="admin-feedback success" role="status">Record deleted.</p>;
+  if (saved) return <p className="admin-feedback success" role="status">{feedback.saved}</p>;
+  if (deleted) return <p className="admin-feedback success" role="status">{deletedLabel || feedback.recordDeleted}</p>;
   return null;
 }

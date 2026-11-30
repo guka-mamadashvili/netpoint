@@ -213,11 +213,39 @@ model Partner {
   category      String?
   displayOrder  Int               @default(0)
   status        PublicationStatus @default(DRAFT)
+  categoryAssignments PartnerCategoryAssignment[]
   createdAt     DateTime          @default(now())
   updatedAt     DateTime          @updatedAt
 
   @@index([status, displayOrder])
   @@map("np_partners")
+}
+
+model PartnerCategory {
+  id            String                      @id @default(cuid())
+  slug          String                      @unique
+  nameEn        String
+  nameKa        String
+  nameRu        String
+  displayOrder  Int                         @default(0)
+  isActive      Boolean                     @default(true)
+  assignments   PartnerCategoryAssignment[]
+  createdAt     DateTime                    @default(now())
+  updatedAt     DateTime                    @updatedAt
+
+  @@index([isActive, displayOrder])
+  @@map("np_partner_categories")
+}
+
+model PartnerCategoryAssignment {
+  partnerId  String
+  categoryId String
+  partner    Partner         @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+  category   PartnerCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@id([partnerId, categoryId])
+  @@index([categoryId, partnerId])
+  @@map("np_partner_category_assignments")
 }
 
 model TeamMember {

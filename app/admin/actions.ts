@@ -24,8 +24,21 @@ function slugify(text: string) {
   return text.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || `record-${randomUUID().slice(0, 8)}`;
 }
 
+function adminLocale(form: FormData): "en" | "ka" | "ru" {
+  const locale = value(form, "lang");
+  return locale === "ka" || locale === "ru" ? locale : "en";
+}
+
+function adminRedirect(path: string, locale: "en" | "ka" | "ru", result: string): never {
+  redirect(`${path}?lang=${locale}&${result}`);
+}
+
+function isUniqueConstraintError(error: unknown) {
+  return typeof error === "object" && error !== null && "code" in error && (error as { code?: string }).code === "P2002";
+}
+
 function revalidateContent() {
-  for (const path of ["/en", "/ka", "/en/services", "/ka/services", "/en/projects", "/ka/projects", "/en/partners", "/ka/partners", "/sitemap.xml"]) revalidatePath(path);
+  for (const path of ["/en", "/ka", "/ru", "/en/services", "/ka/services", "/ru/services", "/en/projects", "/ka/projects", "/ru/projects", "/en/partners", "/ka/partners", "/ru/partners", "/sitemap.xml"]) revalidatePath(path);
 }
 
 async function audit(actorId: string, action: string, entity: string, entityId?: string, metadata?: Record<string, string | boolean | number>) {
@@ -122,27 +135,106 @@ export async function deleteProject(form: FormData) {
 
 export async function savePartner(form: FormData) {
   const session = await requireStaff();
+  const locale = adminLocale(form);
   const id = value(form, "id") || undefined;
-  const parsed = z.object({ name: z.string().trim().min(2).max(240), slug: z.string().trim().max(180), description: z.string().trim().max(3000), descriptionKa: z.string().trim().max(3000), websiteUrl: z.union([z.url(), z.literal("")]), logoUrl: z.string().trim().max(1000), category: z.string().trim().max(160), displayOrder: z.coerce.number().int().min(0).max(9999), status: contentStatus }).safeParse({ name: value(form, "name"), slug: value(form, "slug"), description: value(form, "description"), descriptionKa: value(form, "descriptionKa"), websiteUrl: value(form, "websiteUrl"), logoUrl: value(form, "logoUrl"), category: value(form, "category"), displayOrder: value(form, "displayOrder") || "0", status: value(form, "status") });
-  if (!parsed.success) redirect("/admin/partners?error=invalid");
+  const categoryIds = [...new Set(form.getAll("categoryIds").map((item) => String(item).trim()).filter(Boolean))];
+  const parsed = z.object({ name: z.string().trim().min(2).max(240), slug: z.string().trim().max(180), description: z.string().trim().max(3000), descriptionKa: z.string().trim().max(3000), websiteUrl: z.union([z.url(), z.literal("")]), logoUrl: z.string().trim().max(1000), category: z.string().trim().max(160), displayOrder: z.coerce.number().int().min(0).max(9999), status: contentStatus, categoryIds: z.array(z.string().min(1)).max(50) }).safeParse({ name: value(form, "name"), slug: value(form, "slug"), description: value(form, "description"), descriptionKa: value(form, "descriptionKa"), websiteUrl: value(form, "websiteUrl"), logoUrl: value(form, "logoUrl"), category: value(form, "category"), displayOrder: value(form, "displayOrder") || "0", status: value(form, "status"), categoryIds });
+  if (!parsed.success) adminRedirect("/admin/partners", locale, "error=invalid");
   const data = parsed.data;
+  let categoryCount = 0;
+  try { if (categoryIds.length) categoryCount = await db.partnerCategory.count({ where: { id: { in: categoryIds } } }); }
+  catch { adminRedirect("/admin/partners", locale, "error=save"); }
+  if (categoryCount !== categoryIds.length) adminRedirect("/admin/partners", locale, "error=invalid");
+
   try {
-    const slug = data.slug || `${slugify(data.name)}-${randomUUID().slice(0, 6)}`;
-    const saved = id ? await db.partner.update({ where: { id }, data: { name: data.name, slug, description: data.description || null, descriptionKa: data.descriptionKa || null, websiteUrl: data.websiteUrl || null, logoUrl: data.logoUrl || null, category: data.category || null, displayOrder: data.displayOrder, status: data.status } }) : await db.partner.create({ data: { name: data.name, slug, description: data.description || null, descriptionKa: data.descriptionKa || null, websiteUrl: data.websiteUrl || null, logoUrl: data.logoUrl || null, category: data.category || null, displayOrder: data.displayOrder, status: data.status } });
-    await audit(session.user.id, id ? "update" : "create", "partner", saved.id, { name: saved.name, status: saved.status });
-  } catch { redirect("/admin/partners?error=save"); }
+    await db.$transaction(async (tx) => {
+      const slug = data.slug || `${slugify(data.name)}-${randomUUID().slice(0, 6)}`;
+      const partnerData = { name: data.name, slug, description: data.description || null, descriptionKa: data.descriptionKa || null, websiteUrl: data.websiteUrl || null, logoUrl: data.logoUrl || null, category: data.category || null, displayOrder: data.displayOrder, status: data.status };
+      const saved = id ? await tx.partner.update({ where: { id }, data: partnerData }) : await tx.partner.create({ data: partnerData });
+      await tx.partnerCategoryAssignment.deleteMany({ where: { partnerId: saved.id } });
+      if (categoryIds.length) await tx.partnerCategoryAssignment.createMany({ data: categoryIds.map((categoryId) => ({ partnerId: saved.id, categoryId })) });
+      await tx.auditLog.create({ data: { actorId: session.user.id, action: id ? "update" : "create", entity: "partner", entityId: saved.id, metadata: { name: saved.name, status: saved.status, categoryCount: categoryIds.length } } });
+    });
+  } catch { adminRedirect("/admin/partners", locale, "error=save"); }
   revalidateContent();
-  redirect("/admin/partners?saved=1");
+  revalidatePath("/admin/partners");
+  adminRedirect("/admin/partners", locale, "saved=1");
+}
+
+export async function savePartnerCategory(form: FormData) {
+  const session = await requireStaff();
+  const locale = adminLocale(form);
+  const id = value(form, "id") || undefined;
+  const parsed = z.object({
+    nameEn: z.string().trim().min(2).max(180),
+    nameKa: z.string().trim().min(2).max(180),
+    nameRu: z.string().trim().min(2).max(180),
+    slug: z.string().trim().max(180).refine((slug) => slug === "" || slugRule.test(slug)),
+    displayOrder: z.coerce.number().int().min(0).max(9999),
+  }).safeParse({
+    nameEn: value(form, "nameEn"), nameKa: value(form, "nameKa"), nameRu: value(form, "nameRu"),
+    slug: value(form, "slug"), displayOrder: value(form, "displayOrder") || "0",
+  });
+  if (!parsed.success) adminRedirect("/admin/partners/categories", locale, "error=invalid");
+  const data = parsed.data;
+  const automaticSlug = !data.slug;
+  const slugBase = data.slug || slugify(data.nameEn);
+  let slug = slugBase;
+  let suffix = 2;
+  let duplicateSlug = false;
+  try {
+    while (await db.partnerCategory.findFirst({ where: { slug, ...(id ? { id: { not: id } } : {}) }, select: { id: true } })) {
+      if (!automaticSlug) { duplicateSlug = true; break; }
+      slug = `${slugBase}-${suffix++}`;
+    }
+  } catch { adminRedirect("/admin/partners/categories", locale, "error=save"); }
+  if (duplicateSlug) adminRedirect("/admin/partners/categories", locale, "error=duplicateSlug");
+
+  try {
+    await db.$transaction(async (tx) => {
+      const categoryData = { ...data, slug, isActive: checked(form, "isActive") };
+      const saved = id ? await tx.partnerCategory.update({ where: { id }, data: categoryData }) : await tx.partnerCategory.create({ data: categoryData });
+      await tx.auditLog.create({ data: { actorId: session.user.id, action: id ? "update" : "create", entity: "partner_category", entityId: saved.id, metadata: { slug: saved.slug, isActive: saved.isActive } } });
+    });
+  } catch (error) {
+    adminRedirect("/admin/partners/categories", locale, `error=${isUniqueConstraintError(error) ? "duplicateSlug" : "save"}`);
+  }
+  revalidateContent();
+  revalidatePath("/admin/partners");
+  revalidatePath("/admin/partners/categories");
+  adminRedirect("/admin/partners/categories", locale, "saved=1");
+}
+
+export async function deletePartnerCategory(form: FormData) {
+  const session = await requireStaff();
+  const locale = adminLocale(form);
+  const id = value(form, "id");
+  if (!id) adminRedirect("/admin/partners/categories", locale, "error=invalid");
+  try {
+    await db.$transaction(async (tx) => {
+      const category = await tx.partnerCategory.findUnique({ where: { id }, select: { slug: true } });
+      if (!category) throw new Error("Category not found");
+      await tx.partnerCategoryAssignment.deleteMany({ where: { categoryId: id } });
+      await tx.partnerCategory.delete({ where: { id } });
+      await tx.auditLog.create({ data: { actorId: session.user.id, action: "delete", entity: "partner_category", entityId: id, metadata: { slug: category.slug } } });
+    });
+  } catch { adminRedirect("/admin/partners/categories", locale, "error=delete"); }
+  revalidateContent();
+  revalidatePath("/admin/partners");
+  revalidatePath("/admin/partners/categories");
+  adminRedirect("/admin/partners/categories", locale, "deleted=1");
 }
 
 export async function deletePartner(form: FormData) {
   const session = await requireStaff();
+  const locale = adminLocale(form);
   const id = value(form, "id");
-  if (!id) redirect("/admin/partners?error=missing");
+  if (!id) adminRedirect("/admin/partners", locale, "error=invalid");
   try { const existing = await db.partner.findUnique({ where: { id }, select: { name: true } }); await db.partner.delete({ where: { id } }); await audit(session.user.id, "delete", "partner", id, { name: existing?.name || "" }); }
-  catch { redirect("/admin/partners?error=delete"); }
+  catch { adminRedirect("/admin/partners", locale, "error=delete"); }
   revalidateContent();
-  redirect("/admin/partners?deleted=1");
+  revalidatePath("/admin/partners");
+  adminRedirect("/admin/partners", locale, "deleted=1");
 }
 
 export async function saveTeamMember(form: FormData) {

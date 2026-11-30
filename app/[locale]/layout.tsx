@@ -14,13 +14,13 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     getSetting<string>("seoTitle", "Infrastructure engineering"), getSetting<string>("seoTitleKa", "საინჟინრო ინფრასტრუქტურა"),
     getSetting<string>("seoDescription", "IT infrastructure and low-voltage engineering, from design to implementation."), getSetting<string>("seoDescriptionKa", "IT ინფრასტრუქტურა და დაბალდენიანი სისტემების ინჟინერია — პროექტირებიდან დანერგვამდე."),
   ]);
-  const title = locale === "ka" ? titleKa : titleEn;
-  const description = locale === "ka" ? descriptionKa : descriptionEn;
+  const title = locale === "ka" ? titleKa : locale === "ru" ? "Инженерная инфраструктура" : titleEn;
+  const description = locale === "ka" ? descriptionKa : locale === "ru" ? "ИТ-инфраструктура и слаботочные системы: от проектирования до внедрения." : descriptionEn;
   return {
     title,
     description,
-    openGraph: { title, description, siteName: "NETPOINT", locale: locale === "ka" ? "ka_GE" : "en_US", type: "website" },
-    alternates: { canonical: `/${locale}`, languages: { en: "/en", ka: "/ka" } },
+    openGraph: { title, description, siteName: "NETPOINT", locale: locale === "ka" ? "ka_GE" : locale === "ru" ? "ru_RU" : "en_US", type: "website" },
+    alternates: { canonical: `/${locale}`, languages: { en: "/en", ka: "/ka", ru: "/ru" } },
   };
 }
 
