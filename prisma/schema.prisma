@@ -101,6 +101,7 @@ model ProjectCategory {
   id        String    @id @default(cuid())
   name      String
   nameKa    String?
+  nameRu    String?
   slug      String    @unique
   sortOrder Int       @default(0)
   projects  Project[]
@@ -114,23 +115,31 @@ model Project {
   id            String            @id @default(cuid())
   title         String
   titleKa       String?
+  titleRu       String?
   slug          String            @unique
   clientName    String?
   location      String?
   completedAt   DateTime?
   summary       String
   summaryKa     String?
+  summaryRu     String?
   challenge     String?
   challengeKa   String?
+  challengeRu   String?
   solution      String?
   solutionKa    String?
+  solutionRu    String?
   scope         String?
   scopeKa       String?
+  scopeRu       String?
   results       String?
   resultsKa     String?
+  resultsRu     String?
   technologies  String[]          @default([])
   coverImage    String?
   coverImageAlt String?
+  coverImageAltKa String?
+  coverImageAltRu String?
   featured      Boolean           @default(false)
   status        PublicationStatus @default(DRAFT)
   displayOrder  Int               @default(0)

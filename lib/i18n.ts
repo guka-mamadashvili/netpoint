@@ -5,8 +5,10 @@ export function isLocale(value: string): value is Locale {
   return locales.includes(value as Locale);
 }
 
-export function localized(english: string | null | undefined, georgian: string | null | undefined, locale: Locale) {
-  return locale === "ka" ? georgian || english || "" : english || "";
+export function localized(english: string | null | undefined, georgian: string | null | undefined, locale: Locale, russian?: string | null) {
+  if (locale === "ka") return georgian || english || "";
+  if (locale === "ru") return russian || english || "";
+  return english || "";
 }
 
 const copy = {

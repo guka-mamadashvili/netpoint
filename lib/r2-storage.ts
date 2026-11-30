@@ -1,6 +1,6 @@
-import { DeleteObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 
-type R2Config = {
+export type R2Config = {
   accountId: string;
   accessKeyId: string;
   secretAccessKey: string;
@@ -73,6 +73,16 @@ export async function putR2Object(config: R2Config, key: string, body: Uint8Arra
     CacheControl: "public, max-age=31536000, immutable",
   }));
   return getR2ObjectUrl(config, key);
+}
+
+export async function headR2Object(config: R2Config, key: string) {
+  return getClient(config).send(new HeadObjectCommand({ Bucket: config.bucketName, Key: key }));
+}
+
+export async function readR2Object(config: R2Config, key: string) {
+  const object = await getClient(config).send(new GetObjectCommand({ Bucket: config.bucketName, Key: key }));
+  if (!object.Body) throw new Error("R2 returned an empty object body.");
+  return new Uint8Array(await object.Body.transformToByteArray());
 }
 
 export async function deleteR2Object(config: R2Config, key: string) {
